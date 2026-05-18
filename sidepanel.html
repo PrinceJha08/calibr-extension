@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calibr</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+
+<!-- ── Top Bar ─────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="logo">◈ Calibr</span>
+    <span id="phase-badge" class="badge badge-setup">Setup</span>
+  </div>
+  <div class="topbar-right">
+    <span id="timer-display" class="timer hidden">00:00</span>
+    <button id="settings-btn" class="icon-btn" title="Settings">⚙</button>
+  </div>
+</header>
+
+<!-- ── Settings Overlay ────────────────────────────── -->
+<div id="settings-panel" class="overlay hidden">
+  <div class="overlay-header">
+    <span>Settings</span>
+    <button id="close-settings" class="icon-btn">✕</button>
+  </div>
+  <div class="field-group">
+    <label class="field-label">Groq API Key</label>
+    <input id="api-key-input" type="password" class="input" placeholder="gsk_..." />
+    <p class="field-hint">Free at console.groq.com/keys — no billing needed, 14,400 requests/day free</p>
+  </div>
+  <button id="save-key-btn" class="btn btn-primary full-width">Save Key</button>
+  <button id="detect-model-btn" class="btn btn-ghost full-width" style="margin-top:6px">Auto-detect available model</button>
+  <div id="key-status" class="status-msg hidden"></div>
+  <div id="model-status" class="status-msg hidden"></div>
+</div>
+
+<!-- ── Error Banner ────────────────────────────────── -->
+<div id="error-banner" class="error-banner hidden"></div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!-- VIEW: SETUP                                        -->
+<!-- ══════════════════════════════════════════════════ -->
+<div id="view-setup" class="view active">
+  <div class="view-content">
+
+    <div id="no-key-warning" class="warning-box hidden">
+      ⚠ No API key set. Click ⚙ above to add your Anthropic key.
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Job Description <span class="required">*</span></label>
+      <textarea id="jd-input" class="textarea" rows="6" placeholder="Paste the full job description here…"></textarea>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Candidate Resume <span class="required">*</span></label>
+      <textarea id="resume-input" class="textarea" rows="6" placeholder="Paste candidate's resume text here…"></textarea>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Interview Duration</label>
+      <div class="pill-group" id="duration-group">
+        <button class="pill" data-value="30">30 min</button>
+        <button class="pill active" data-value="45">45 min</button>
+        <button class="pill" data-value="60">60 min</button>
+        <button class="pill" data-value="90">90 min</button>
+      </div>
+    </div>
+
+    <button id="generate-btn" class="btn btn-primary full-width">
+      <span id="generate-label">Generate Interview Plan →</span>
+      <span id="generate-spinner" class="spinner hidden"></span>
+    </button>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!-- VIEW: QUESTIONS PLAN                              -->
+<!-- ══════════════════════════════════════════════════ -->
+<div id="view-questions" class="view hidden">
+  <div class="view-header">
+    <div id="candidate-meta" class="candidate-meta"></div>
+    <button id="back-to-setup" class="btn btn-ghost btn-sm">← Edit</button>
+  </div>
+  <div class="view-content" id="questions-list"></div>
+  <div class="view-footer">
+    <button id="start-interview-btn" class="btn btn-accent full-width">Start Live Interview →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!-- VIEW: LIVE INTERVIEW                              -->
+<!-- ══════════════════════════════════════════════════ -->
+<div id="view-live" class="view hidden">
+
+  <!-- Section + progress strip -->
+  <div class="section-strip">
+    <div id="section-pills" class="pills-row"></div>
+    <div class="strip-right">
+      <div id="question-counter" class="q-counter"></div>
+    </div>
+  </div>
+
+  <!-- Speaker tip -->
+  <div id="speaker-tip" class="speaker-tip">
+    🔊 <strong>Tab Audio</strong> captures your meeting tab (Google Meet, Zoom, Teams). <strong>Mic</strong> for in-person.
+    <button id="dismiss-tip" class="dismiss-btn">✕</button>
+  </div>
+
+  <!-- Current question card -->
+  <div class="question-card">
+    <div class="question-card-label">Current Question</div>
+    <div id="current-question" class="question-text"></div>
+    <div id="model-answer-toggle" class="model-answer-toggle">▸ Model Answer</div>
+    <div id="model-answer-body" class="model-answer-body hidden"></div>
+  </div>
+
+  <!-- Transcript area -->
+  <div class="transcript-area">
+    <div class="transcript-header">
+      <span id="transcript-label" class="transcript-label">Transcript</span>
+      <div class="audio-mode-toggle">
+        <button class="mode-btn active" data-src="tab">Tab</button>
+        <button class="mode-btn" data-src="mic">Mic</button>
+      </div>
+      <div id="level-meter" class="level-meter hidden">
+        <div class="level-bar"></div>
+        <div class="level-bar"></div>
+        <div class="level-bar"></div>
+        <div class="level-bar"></div>
+        <div class="level-bar"></div>
+      </div>
+      <span id="mic-status" class="mic-status">●</span>
+    </div>
+    <div id="transcript-scroll" class="transcript-scroll">
+      <span id="transcript-text" class="transcript-text"></span>
+      <span id="interim-text" class="interim-text"></span>
+    </div>
+    <div id="live-hint" class="live-hint hidden"></div>
+  </div>
+
+  <!-- Live AI Panel -->
+  <div id="ai-panel" class="ai-panel hidden">
+    <div class="ai-panel-header">
+      <span class="ai-panel-label">🤖 Gemini Live</span>
+      <div class="ai-source-toggle">
+        <button class="source-btn active" data-src="mic">Mic</button>
+        <button class="source-btn" data-src="tab">Tab Audio</button>
+      </div>
+      <span id="ai-conn-status" class="ai-conn-status connecting">connecting…</span>
+    </div>
+    <div id="ai-live-transcript" class="ai-live-transcript"></div>
+    <div id="ai-suggestion-box" class="ai-suggestion-box hidden"></div>
+  </div>
+
+  <!-- Score card (appears after evaluation) -->
+  <div id="score-card" class="score-card hidden">
+    <div class="score-row">
+      <span class="score-label">Score</span>
+      <span id="score-value" class="score-value">—</span>
+      <div id="score-bar-wrap" class="score-bar-wrap">
+        <div id="score-bar" class="score-bar"></div>
+      </div>
+    </div>
+    <div id="score-reasoning" class="score-reasoning"></div>
+    <div id="score-followup" class="score-followup hidden"></div>
+  </div>
+
+  <!-- Action bar -->
+  <div class="action-bar">
+    <button id="mark-good-btn" class="action-btn btn-mark-good" title="Marked good">✓</button>
+    <button id="mark-poor-btn" class="action-btn btn-mark-poor" title="Marked poor">✗</button>
+    <button id="mic-btn" class="action-btn btn-mic" title="Toggle mic">🎤</button>
+    <button id="live-ai-btn" class="action-btn btn-live-ai" title="Toggle Gemini Live">🤖</button>
+    <button id="score-btn" class="action-btn btn-score" title="Score now">⚡</button>
+    <button id="next-btn" class="action-btn btn-next" title="Next question">→</button>
+  </div>
+
+  <!-- End button -->
+  <div class="end-strip">
+    <button id="end-interview-btn" class="btn btn-danger-ghost btn-sm full-width">
+      End Interview & Get Verdict
+    </button>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!-- VIEW: VERDICT                                      -->
+<!-- ══════════════════════════════════════════════════ -->
+<div id="view-verdict" class="view hidden">
+  <div class="view-content" id="verdict-content">
+    <div class="verdict-loading">
+      <div class="spinner-lg"></div>
+      <p>Generating verdict…</p>
+    </div>
+  </div>
+  <div class="view-footer">
+    <button id="new-interview-btn" class="btn btn-ghost full-width">Start New Interview</button>
+  </div>
+</div>
+
+<script src="sidepanel.js"></script>
+</body>
+</html>

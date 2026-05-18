@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Calibr — AI Interview Copilot",
+  "short_name": "Calibr",
+  "version": "1.0.0",
+  "description": "Real-time AI copilot for interviewers. Generates questions from JD + resume, transcribes answers, scores live, and delivers a hire/no-hire verdict.",
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "tabs",
+    "scripting",
+    "tabCapture",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.groq.com/*",
+    "*://*/*"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open Calibr Interview Copilot"
+  },
+  "web_accessible_resources": [
+    { "resources": ["mic-grant.html"], "matches": ["<all_urls>"] }
+  ]
+}

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calibr — Allow Microphone</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #09090e; color: #e2e2ef;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 24px;
+    }
+    .card {
+      background: #15151f; border: 1px solid #272738;
+      border-radius: 16px; padding: 32px 28px; max-width: 480px; width: 100%;
+    }
+    .logo { font-size: 20px; font-weight: 800; color: #a89eff; text-align: center; margin-bottom: 20px; }
+    h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    .sub { font-size: 13px; color: #7a7a96; margin-bottom: 24px; line-height: 1.6; }
+
+    .step {
+      display: flex; gap: 14px; padding: 14px 0;
+      border-bottom: 1px solid #1e1e2e;
+    }
+    .step:last-of-type { border-bottom: none; }
+    .num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(124,111,247,0.2); color: #a89eff;
+      font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .txt { font-size: 13px; color: #9a9ab8; line-height: 1.8; }
+    .txt strong { color: #e2e2ef; }
+
+    .copy-row {
+      display: flex; gap: 6px; align-items: center; margin: 6px 0 2px;
+    }
+    .copy-row code {
+      flex: 1; background: #0f0f18; border: 1px solid #272738;
+      border-radius: 5px; color: #a89eff;
+      font-family: monospace; font-size: 11px;
+      padding: 5px 8px; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+      user-select: all; cursor: text;
+    }
+    .copy-btn {
+      background: #272738; border: 1px solid #33334a; border-radius: 6px;
+      color: #a89eff; cursor: pointer; font-size: 11px; font-weight: 700;
+      padding: 5px 10px; white-space: nowrap; flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover { background: #33334a; }
+    .copy-btn.copied { background: rgba(16,185,129,0.2); color: #10b981; border-color: #10b981; }
+
+    .hint { font-size: 11px; color: #555570; margin-top: 3px; }
+
+    .btn-test {
+      width: 100%; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #7c6ff7, #9b59f7);
+      color: #fff; cursor: pointer; font-family: inherit;
+      font-size: 14px; font-weight: 700; padding: 14px; margin-top: 24px;
+      transition: opacity 0.15s;
+    }
+    .btn-test:hover { opacity: 0.88; }
+    .btn-test:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { margin-top: 14px; font-size: 13px; text-align: center; line-height: 1.6; }
+    .ok   { color: #10b981; }
+    .fail { color: #ef4444; }
+    .note { color: #7a7a96; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">◈ Calibr</div>
+  <h2>Unblock Microphone</h2>
+  <p class="sub">Chrome blocked Calibr's mic. Fix it in 3 steps — takes 30 seconds.</p>
+
+  <!-- Step 1 -->
+  <div class="step">
+    <div class="num">1</div>
+    <div class="txt">
+      Open a <strong>new Chrome tab</strong>. Copy this URL and paste it in the address bar, then press <strong>Enter</strong>:
+      <div class="copy-row">
+        <code id="settings-url">chrome://settings/content/microphone</code>
+        <button class="copy-btn" id="copy-settings-btn">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step">
+    <div class="num">2</div>
+    <div class="txt">
+      Scroll to the <strong>Blocked</strong> section.<br>
+      Find this entry and click the <strong>trash icon</strong> next to it:
+      <div class="copy-row">
+        <code id="ext-origin">loading…</code>
+        <button class="copy-btn" id="copy-origin-btn">Copy</button>
+      </div>
+      <div class="hint">Tip: look for an entry starting with <strong>chrome-extension://</strong></div>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step">
+    <div class="num">3</div>
+    <div class="txt">
+      Come back to this tab and click <strong>Test Microphone</strong> below.<br>
+      A permission prompt should appear — click <strong>Allow</strong>.
+    </div>
+  </div>
+
+  <button class="btn-test" id="test-btn">Test Microphone Now</button>
+  <div class="status note" id="status">Complete steps 1 &amp; 2 first</div>
+</div>
+
+<script>
+  // Detect actual extension origin so user can find the right blocked entry
+  (function () {
+    const origin = location.href.split('/').slice(0, 3).join('/');
+    document.getElementById('ext-origin').textContent = origin;
+  })();
+
+  function makeCopyBtn(btnId, sourceId) {
+    const btn = document.getElementById(btnId);
+    const src = document.getElementById(sourceId);
+    btn.addEventListener('click', async () => {
+      const text = src.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        // Fallback for clipboard API failures
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  makeCopyBtn('copy-settings-btn', 'settings-url');
+  makeCopyBtn('copy-origin-btn', 'ext-origin');
+
+  document.getElementById('test-btn').addEventListener('click', async () => {
+    const st  = document.getElementById('status');
+    const btn = document.getElementById('test-btn');
+    btn.disabled = true;
+    btn.textContent = 'Testing…';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => t.stop());
+      st.className = 'status ok';
+      st.innerHTML = '✓ Microphone allowed!<br><strong>Close this tab → click 🎤 in the Calibr side panel.</strong>';
+      btn.textContent = '✓ Done — close this tab';
+    } catch (e) {
+      st.className = 'status fail';
+      st.innerHTML = 'Still blocked. Go back to step 1 &amp; make sure you deleted the <strong>chrome-extension://</strong> entry from the Blocked list.';
+      btn.disabled = false;
+      btn.textContent = 'Test Microphone Now';
+    }
+  });
+</script>
+</body>
+</html>
